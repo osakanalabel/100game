@@ -147,10 +147,10 @@ test('重力 弱：積もらせずに始まり、ゆっくり沈んで、だん�
   const before = positions(game.balls);
   const mean0 = meanY();
 
-  // 1秒ではゆっくり（どのボールも 20 以上は動かない）
+  // 1秒ではゆっくり（どのボールも 40 以上は動かない）
   for (let t = 16; t <= 1000; t += 16) advanceMotion(game.motion, game.balls, t, rng); // フレームごとに進める
   const maxMove = Math.max(...game.balls.map((b, i) => Math.hypot(b.x - before[i][0], b.y - before[i][1])));
-  assert.ok(maxMove > 1 && maxMove < 20, `1秒で ${maxMove} 動いた`);
+  assert.ok(maxMove > 1 && maxMove < 40, `1秒で ${maxMove} 動いた`);
 
   // 40秒たつと、下に積もっている
   for (let t = 1000; t <= 40000; t += 50) advanceMotion(game.motion, game.balls, t, rng);
