@@ -138,8 +138,8 @@ export const MOTION_PAIR_MARGIN = 8; // ぶつかりうる組を集めるとき�
 export const MOTION_DRAG = { none: 4, gravity: 1.5, lowgravity: 6, wind: 1.5, bug: 8 };
 
 export const GRAVITY_ACCEL = 1200;
-/** 重力 弱：減衰と釣り合って、秒速 7 前後でゆっくり沈む（一番上のボールが山に着くまで30秒前後） */
-export const LOW_GRAVITY_ACCEL = 40;
+/** 重力 弱：減衰と釣り合って、秒速 13 前後で沈む（一番上のボールが山に着くまで15秒前後） */
+export const LOW_GRAVITY_ACCEL = 80;
 /** 重力：見せる前に積もらせる。全ボールがこの速さを下回ったら積もったとみなす */
 export const GRAVITY_SETTLE_SPEED = 3;
 export const GRAVITY_SETTLE_MAX_STEPS = 2400;
