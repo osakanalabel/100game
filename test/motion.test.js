@@ -4,7 +4,7 @@ import { createMotion, stepMotion, advanceMotion, addSwirl, isMoving, settleGrav
 import { createGame, tap } from '../js/game.js';
 import { createBoard } from '../js/packing.js';
 import { seededRandom } from '../js/random.js';
-import { FIELD_W, FIELD_H, MOTION_STEP_MS, SWIRL_RADIUS, SWIRL_MS, CUSTOM_DEFAULTS } from '../js/config.js';
+import { FIELD_W, FIELD_H, MOTION_STEP_MS, SWIRL_RADIUS, SWIRL_MS, CUSTOM_BASE } from '../js/config.js';
 
 const EPS = 1e-9;
 
@@ -202,7 +202,7 @@ test('動き：進める時間は経過時間に合わせ、遅れが大きけ�
 
 test('動き：なしなら何もしない', () => {
   const rng = seededRandom(13);
-  const game = createGame({ ...CUSTOM_DEFAULTS }, rng);
+  const game = createGame({ ...CUSTOM_BASE }, rng);
   const before = positions(game.balls);
   advanceMotion(game.motion, game.balls, 5000, rng);
   assert.equal(moved(before, game.balls), 0);

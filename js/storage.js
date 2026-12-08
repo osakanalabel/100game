@@ -8,7 +8,7 @@ import {
   STORAGE_KEY,
   STORAGE_VERSION,
   CUSTOM_ITEMS,
-  CUSTOM_DEFAULTS,
+  CUSTOM_BASE,
   CUSTOM_RECORD_LIMIT,
   PRESET_LIMIT,
   PRESET_NAME_MAX,
@@ -26,21 +26,21 @@ function encodeValue(v) {
 
 /**
  * custom の記録のキー（SPEC 11.2）。項目の決まった順に `キー=値` を `;` でつなぐ。
- * 新しく作ったときの値と同じ項目は含めない（すべてその値なら空文字列）。
+ * normal の値（基準）と同じ項目は含めない（すべてその値なら空文字列）。
  */
 export function customKey(settings) {
   const s = normalizeSettings(settings);
-  return CUSTOM_ITEMS.filter((item) => s[item.key] !== item.default)
+  return CUSTOM_ITEMS.filter((item) => s[item.key] !== item.base)
     .map((item) => `${item.key}=${encodeValue(s[item.key])}`)
     .join(';');
 }
 
-/** 設定を、すべての項目がそろった正しい値にする。知らない値は新しく作ったときの値にする */
+/** 設定を、すべての項目がそろった正しい値にする。知らない値は normal の値（基準）にする */
 export function normalizeSettings(settings) {
   const out = {};
   for (const item of CUSTOM_ITEMS) {
     const v = settings?.[item.key];
-    out[item.key] = item.values.includes(v) ? v : item.default;
+    out[item.key] = item.values.includes(v) ? v : item.base;
   }
   return out;
 }
@@ -109,7 +109,7 @@ function migrateV1(old) {
   for (const d of DIFFICULTIES) data.records[d] = readRecord(old.records?.[d]);
   const hard = readRecord(old.records?.hard);
   if (hard.best || hard.history.length > 0) {
-    data.custom.push({ key: customKey({ ...CUSTOM_DEFAULTS, color: 'gray' }), ...hard });
+    data.custom.push({ key: customKey({ ...CUSTOM_BASE, color: 'gray' }), ...hard });
   }
   data.settings.muted = old.settings?.muted === true;
   return data;

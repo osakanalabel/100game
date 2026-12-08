@@ -6,7 +6,7 @@
 // 押す順は、まだ埋めていない枠の読みのうち、一番先に来るもの。
 // 2通りの読みの先の方は飛ばせる（飛ばすと、そのボールはあとの読みに確定する）。
 
-import { PAIRS, CUSTOM_DEFAULTS, DIFFICULTY_SETTINGS, SKIP_RANGE_RATE } from './config.js';
+import { PAIRS, CUSTOM_BASE, DIFFICULTY_SETTINGS, SKIP_RANGE_RATE } from './config.js';
 import { createBoard } from './packing.js';
 import { findHit } from './hit.js';
 import { shuffle } from './random.js';
@@ -30,7 +30,7 @@ export function resolveSettings(difficultyOrSettings) {
     if (!s) throw new Error(`未知の難易度: ${difficultyOrSettings}`);
     return { ...s };
   }
-  return { ...CUSTOM_DEFAULTS, ...difficultyOrSettings };
+  return { ...CUSTOM_BASE, ...difficultyOrSettings };
 }
 
 /** 盤面に使う番号。連続なら 1〜N、飛び番号なら 1〜（N × 1.5）から N 個 */

@@ -7,7 +7,7 @@ import {
   BALL_COLORS,
   GRAY_COLOR,
   SHAKE_MS,
-  CUSTOM_DEFAULTS,
+  CUSTOM_NEW,
   PRESET_LIMIT,
   PRESET_NAME_MAX,
 } from './config.js';
@@ -131,7 +131,7 @@ function showEdit(id) {
   const preset = data.presets.find((p) => p.id === id);
   $('edit-name').value = preset?.name ?? '';
   $('edit-name').placeholder = preset ? '' : autoName(data);
-  setFormSettings(form, preset?.settings ?? CUSTOM_DEFAULTS);
+  setFormSettings(form, preset?.settings ?? CUSTOM_NEW);
   $('edit-delete').hidden = !preset;
   $('confirm').hidden = true;
   showScreen('edit');

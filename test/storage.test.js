@@ -18,7 +18,8 @@ import {
   DIFFICULTIES,
   HISTORY_SIZE,
   STORAGE_VERSION,
-  CUSTOM_DEFAULTS,
+  CUSTOM_BASE,
+  CUSTOM_NEW,
   CUSTOM_RECORD_LIMIT,
   PRESET_LIMIT,
 } from '../js/config.js';
@@ -57,13 +58,17 @@ test('記録：履歴は新しい順に最大10回', () => {
 
 // ---------- custom の記録のキー ----------
 
-test('キー：新しく作ったときの値なら空文字列', () => {
-  assert.equal(customKey(CUSTOM_DEFAULTS), '');
+test('キー：normal の値なら空文字列', () => {
+  assert.equal(customKey(CUSTOM_BASE), '');
   assert.equal(customKey({}), '');
 });
 
+test('キー：新しく作ったときの値は、normal と違う項目だけが入る', () => {
+  assert.equal(customKey(CUSTOM_NEW), 'n=30;vanish=on;hint=on');
+});
+
 test('キー：標準と違う項目だけを、決まった順に キー=値 で並べる', () => {
-  const s = { ...CUSTOM_DEFAULTS, next: false, motion: 'bug', color: '2', size: 'same', n: 50 };
+  const s = { ...CUSTOM_BASE, next: false, motion: 'bug', color: '2', size: 'same', n: 50 };
   assert.equal(customKey(s), 'n=50;size=same;color=2;motion=bug;next=off');
   assert.equal(customKey({ vanish: true, swirl: true, hint: true, flash: false }), 'vanish=on;swirl=on;flash=off;hint=on');
   assert.equal(customKey({ motion: 'gravity' }), 'motion=gravity');
@@ -82,7 +87,7 @@ test('キー：同じ設定なら、項目の並びが違っても同じ文字�
 });
 
 test('キー：知らない値は標準の値として扱う', () => {
-  assert.deepEqual(normalizeSettings({ n: 15, motion: 'spin', lock: 0 }), { ...CUSTOM_DEFAULTS });
+  assert.deepEqual(normalizeSettings({ n: 15, motion: 'spin', lock: 0 }), { ...CUSTOM_BASE });
 });
 
 // ---------- custom の記録 ----------
@@ -226,6 +231,6 @@ test('記録：壊れた設定や記録は読み飛ばす', () => {
   assert.equal(data.records.easy.best, null);
   assert.equal(data.records.easy.history.length, 1);
   assert.deepEqual(data.custom.map((c) => c.best.time), [5]);
-  assert.deepEqual(data.presets, [{ id: 1, name: 'a', settings: { ...CUSTOM_DEFAULTS } }]);
+  assert.deepEqual(data.presets, [{ id: 1, name: 'a', settings: { ...CUSTOM_BASE } }]);
   assert.equal(data.lastPreset, null);
 });

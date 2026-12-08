@@ -51,28 +51,31 @@ export const PAIRS = [
 
 /**
  * custom の設定項目（SPEC 6.1）。並びは記録のキーの順（11.2）。
- * default は新しく作ったときの値で、normal と同じ。記録のキーが変わるので、あとから変えない。
+ * base は normal の値で、記録のキーの基準（11.2）。記録のキーが変わるので、あとから変えない。
  */
 export const CUSTOM_ITEMS = [
-  { key: 'n', values: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], default: 100 },
-  { key: 'size', values: ['same', 'std', 'mix'], default: 'std' },
-  { key: 'color', values: ['8', '2', 'gray'], default: '8' },
-  { key: 'vanish', values: [true, false], default: false },
-  { key: 'motion', values: ['none', 'gravity', 'lowgravity', 'wind', 'bug'], default: 'none' },
-  { key: 'swirl', values: [true, false], default: false },
-  { key: 'orient', values: ['random', 'upright'], default: 'random' },
-  { key: 'lock', values: [300, 600, 1000], default: 300 },
-  { key: 'flash', values: [true, false], default: true },
-  { key: 'numbers', values: ['seq', 'skip'], default: 'seq' },
-  { key: 'order', values: ['asc', 'desc'], default: 'asc' },
-  { key: 'next', values: [true, false], default: true },
-  { key: 'hint', values: [true, false], default: false },
+  { key: 'n', values: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], base: 100 },
+  { key: 'size', values: ['same', 'std', 'mix'], base: 'std' },
+  { key: 'color', values: ['8', '2', 'gray'], base: '8' },
+  { key: 'vanish', values: [true, false], base: false },
+  { key: 'motion', values: ['none', 'gravity', 'lowgravity', 'wind', 'bug'], base: 'none' },
+  { key: 'swirl', values: [true, false], base: false },
+  { key: 'orient', values: ['random', 'upright'], base: 'random' },
+  { key: 'lock', values: [300, 600, 1000], base: 300 },
+  { key: 'flash', values: [true, false], base: true },
+  { key: 'numbers', values: ['seq', 'skip'], base: 'seq' },
+  { key: 'order', values: ['asc', 'desc'], base: 'asc' },
+  { key: 'next', values: [true, false], base: true },
+  { key: 'hint', values: [true, false], base: false },
 ];
 
-/** 新しく作ったときの custom の設定（normal と同じ） */
-export const CUSTOM_DEFAULTS = Object.freeze(
-  Object.fromEntries(CUSTOM_ITEMS.map((item) => [item.key, item.default])),
+/** custom の基準の設定（normal と同じ）。記録のキーの基準で、足りない項目もこの値で補う */
+export const CUSTOM_BASE = Object.freeze(
+  Object.fromEntries(CUSTOM_ITEMS.map((item) => [item.key, item.base])),
 );
+
+/** 「新しく作る」を押したときの custom の設定（SPEC 6.1）。記録のキーには使わないので、変えてよい */
+export const CUSTOM_NEW = Object.freeze({ ...CUSTOM_BASE, n: 30, vanish: true, hint: true });
 
 /** practice のボール数（直径は「標準」で 67〜107 になる） */
 export const PRACTICE_COUNT = 20;
@@ -81,9 +84,9 @@ export const PRACTICE_COUNT = 20;
 export const DIFFICULTIES = ['practice', 'easy', 'normal'];
 
 export const DIFFICULTY_SETTINGS = {
-  practice: { ...CUSTOM_DEFAULTS, n: PRACTICE_COUNT, vanish: true },
-  easy: { ...CUSTOM_DEFAULTS, vanish: true },
-  normal: { ...CUSTOM_DEFAULTS },
+  practice: { ...CUSTOM_BASE, n: PRACTICE_COUNT, vanish: true },
+  easy: { ...CUSTOM_BASE, vanish: true },
+  normal: { ...CUSTOM_BASE },
 };
 
 /** 飛び番号：N 個を 1〜（N × この値）から選ぶ */

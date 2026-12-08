@@ -10,7 +10,7 @@ import {
   candidates,
 } from '../js/game.js';
 import { seededRandom } from '../js/random.js';
-import { PAIRS, DIFFICULTIES, CUSTOM_DEFAULTS, TWO_COLORS, BALL_COLORS } from '../js/config.js';
+import { PAIRS, DIFFICULTIES, CUSTOM_BASE, CUSTOM_NEW, TWO_COLORS, BALL_COLORS } from '../js/config.js';
 
 const find = (game, n) => game.balls.find((b) => b.n === n);
 const tapBall = (game, b, t) => tap(game, b.x, b.y, t);
@@ -173,9 +173,15 @@ test('normal：正解しても消えず、配置も変わらない', () => {
   assert.equal(game.balls.length, 100);
 });
 
-test('custom：新しく作ったときの値は normal と同じ', () => {
+test('custom：基準の設定は normal と同じで、足りない項目はその値で補う', () => {
   assert.deepEqual(createGame({}, seededRandom(1)).settings, createGame('normal', seededRandom(1)).settings);
-  assert.deepEqual(createGame({}, seededRandom(1)).settings, { ...CUSTOM_DEFAULTS });
+  assert.deepEqual(createGame({}, seededRandom(1)).settings, { ...CUSTOM_BASE });
+});
+
+test('custom：新しく作ったときの値は、ボール数 30・消える・ヒントあり で、ほかは normal と同じ', () => {
+  assert.deepEqual(CUSTOM_NEW, { ...CUSTOM_BASE, n: 30, vanish: true, hint: true });
+  const game = createGame({ ...CUSTOM_NEW }, seededRandom(1));
+  assert.equal(game.balls.length, 30);
 });
 
 test('custom：ボール数と消える・消えない', () => {
