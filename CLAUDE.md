@@ -42,11 +42,14 @@ tools/gen-icons.mjs    アイコンを headless Chrome で描き直すスクリ�
 js/
   pwa.js       Service Worker の登録
   main.js      エントリ。画面遷移、入力、ループ（DOM に触ってよい）
-  config.js    定数（盤面サイズ、直径の範囲、判定距離、停止時間、色、組）
+  custom-ui.js custom の設定画面の項目名と選択肢（DOM に触ってよい）
+  config.js    定数（盤面サイズ、大きさ、判定距離、custom の設定項目、色、組）
   random.js    種付き乱数とシャッフル（純粋関数）
   packing.js   円充填（純粋関数）
   hit.js       タップ位置 → ボールの判定（純粋関数）
   game.js      ゲーム状態と難易度ルール（純粋関数）
+  motion.js    動き（重力・風・虫）とかきまぜの渦（純粋関数）
+  hint.js      ヒントの線（純粋関数）
   timer.js     一時停止を除いた経過時間の計算と表示形式
   render.js    Canvas 描画と、論理座標 ↔ 画面座標の変換
   audio.js     Web Audio の効果音
@@ -55,7 +58,7 @@ test/
   *.test.js    node --test で実行
 ```
 
-- `random.js`、`packing.js`、`hit.js`、`game.js`、`timer.js`、`storage.js`（`loadData`/`saveData` 以外）は DOM・Canvas・`window` に触らない。Node から import してテストできる状態を保つ
+- `random.js`、`packing.js`、`hit.js`、`game.js`、`motion.js`、`hint.js`、`timer.js`、`storage.js`（`loadData`/`saveData` 以外）は DOM・Canvas・`window` に触らない。Node から import してテストできる状態を保つ
 - 乱数と現在時刻は引数で受け取る（テストでは種付きの乱数と固定時刻を渡す）
 - 数値の定数は `config.js` に集め、コードの中に直接書かない
 

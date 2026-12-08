@@ -41,15 +41,12 @@
           </button>
         </li>
         <li>
-          <button class="level" type="button" data-difficulty="hard">
-            <span class="level-name">hard</span>
-            <span class="level-best" data-best="hard">--:--.--</span>
-          </button>
-        </li>
-        <li>
-          <button class="level" type="button" data-difficulty="maniac">
-            <span class="level-name">maniac</span>
-            <span class="level-best" data-best="maniac">--:--.--</span>
+          <button id="to-custom" class="level" type="button">
+            <span class="level-label">
+              <span class="level-name">custom</span>
+              <span id="custom-last" class="level-preset"></span>
+            </span>
+            <span id="custom-best" class="level-best">--:--.--</span>
           </button>
         </li>
       </ul>
@@ -62,9 +59,48 @@
     </div>
   </main>
 
+  <main id="custom" class="screen title" hidden>
+    <div class="title-inner">
+      <header class="sub-head">
+        <button id="custom-back" class="icon-btn" type="button" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button>
+        <h1 class="sub-title">custom</h1>
+      </header>
+      <ul id="preset-list" class="levels"></ul>
+      <button id="preset-new" class="btn primary" type="button">新しく作る</button>
+    </div>
+  </main>
+
+  <main id="edit" class="screen title" hidden>
+    <div class="title-inner">
+      <header class="sub-head">
+        <button id="edit-back" class="icon-btn" type="button" aria-label="戻る"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none"/></svg></button>
+        <h1 class="sub-title">custom</h1>
+      </header>
+      <label class="item">
+        <span class="item-name">名前</span>
+        <input id="edit-name" class="name-input" type="text" autocomplete="off" enterkeyhint="done">
+      </label>
+      <div id="edit-items" class="items"></div>
+      <div class="edit-actions">
+        <button id="edit-save" class="btn primary" type="button">保存</button>
+        <button id="edit-delete" class="btn danger" type="button">削除</button>
+      </div>
+    </div>
+
+    <div id="confirm" class="overlay modal" hidden>
+      <div class="panel">
+        <h2>削除しますか</h2>
+        <div class="panel-actions">
+          <button id="confirm-yes" class="btn danger" type="button">削除</button>
+          <button id="confirm-no" class="btn" type="button">やめる</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
   <div id="game" class="screen game" hidden>
     <header class="hud">
-      <div class="hud-next">
+      <div id="hud-next-box" class="hud-next">
         <span class="hud-label">NEXT</span>
         <span id="hud-next" class="hud-next-num">1</span>
       </div>
@@ -76,6 +112,9 @@
         <button class="icon-btn" type="button" data-mute aria-label="音を消す" aria-pressed="false">
           <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>
           <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none"/></svg>
+        </button>
+        <button id="hud-hint" class="icon-btn" type="button" aria-label="ヒント" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4" fill="none"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none"/></svg>
         </button>
         <button id="hud-pause" class="icon-btn" type="button" aria-label="一時停止">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
@@ -106,6 +145,7 @@
           <p class="result-difficulty" id="result-difficulty">easy</p>
           <p class="result-time" id="result-time">00:00.00</p>
           <p class="result-misses">ミス <span id="result-misses">0</span> 回</p>
+          <p id="result-hints-row" class="result-misses" hidden>ヒント <span id="result-hints">0</span> 回</p>
           <p class="result-best" id="result-best"></p>
           <div class="panel-actions">
             <button id="retry" class="btn primary" type="button">もう一度</button>

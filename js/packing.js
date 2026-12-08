@@ -4,43 +4,72 @@ import {
   FIELD_W,
   FIELD_H,
   BALL_COUNT,
-  DIAMETER_MIN,
-  DIAMETER_MAX,
+  SIZE_PRESETS,
   BALL_GAP,
   PLACE_TRIES,
   MAX_REBUILDS,
   BALL_COLORS,
+  TWO_COLORS,
 } from './config.js';
 import { shuffle } from './random.js';
 
+/**
+ * ボール数と大きさの設定から、直径の範囲を組ごとに決める（SPEC 2.3）。
+ * 盤面が埋まる割合（fill）と直径の比（ratio）が、どのボール数でも同じになるように逆算し、
+ * 整数に丸める。
+ * @returns {{count:number, dMin:number, dMax:number}[]} 大きい組が先
+ */
+export function sizeGroups(count, size = 'std', { width = FIELD_W, height = FIELD_H } = {}) {
+  const preset = SIZE_PRESETS[size];
+  if (!preset) throw new Error(`未知の大きさ: ${size}`);
+
+  // 数が決まっている組（大玉）を先に取り、残りを最後の組に入れる
+  const counts = preset.groups.map((g) =>
+    g.countRate == null ? 0 : Math.max(g.countMin ?? 0, Math.round(count * g.countRate)),
+  );
+  counts[counts.length - 1] = count - counts.slice(0, -1).reduce((a, b) => a + b, 0);
+
+  return preset.groups.map((g, i) => {
+    const area = width * height * preset.fill * g.share;
+    const k = g.ratio;
+    // 直径を [a, k·a] から一様に選ぶとき、直径の2乗の平均は a²(1 + k + k²)/3
+    const meanSq = (4 * area) / (Math.PI * counts[i]);
+    const a = Math.sqrt((meanSq * 3) / (1 + k + k * k));
+    return { count: counts[i], dMin: Math.round(a), dMax: Math.round(a * k) };
+  });
+}
+
 const DEFAULTS = {
-  count: BALL_COUNT,
   width: FIELD_W,
   height: FIELD_H,
-  dMin: DIAMETER_MIN,
-  dMax: DIAMETER_MAX,
   gap: BALL_GAP,
   tries: PLACE_TRIES,
   maxRebuilds: MAX_REBUILDS,
 };
 
 /**
- * 重ならない円を count 個並べる。大きい円から順に、ランダムな位置を試して置く。
+ * 重ならない円を並べる。大きい円から順に、ランダムな位置を試して置く。
  * 1個でも置けなければ最初からやり直す。
+ * 直径は groups（{count, dMin, dMax} の配列）で渡す。count・dMin・dMax だけでもよい。
  * @returns {{x:number, y:number, r:number}[]}
  */
 export function packCircles(rng, options = {}) {
   const opt = { ...DEFAULTS, ...options };
+  const groups = opt.groups ?? [
+    { count: opt.count ?? BALL_COUNT, dMin: opt.dMin, dMax: opt.dMax },
+  ];
   for (let attempt = 0; attempt < opt.maxRebuilds; attempt++) {
-    const circles = tryPack(rng, opt);
+    const circles = tryPack(rng, groups, opt);
     if (circles) return circles;
   }
   throw new Error(`packCircles: ${opt.maxRebuilds} 回作り直しても配置できませんでした`);
 }
 
-function tryPack(rng, { count, width, height, dMin, dMax, gap, tries }) {
+function tryPack(rng, groups, { width, height, gap, tries }) {
   const radii = [];
-  for (let i = 0; i < count; i++) radii.push((dMin + rng() * (dMax - dMin)) / 2);
+  for (const { count, dMin, dMax } of groups) {
+    for (let i = 0; i < count; i++) radii.push((dMin + rng() * (dMax - dMin)) / 2);
+  }
   radii.sort((a, b) => b - a);
 
   const placed = [];
@@ -71,21 +100,29 @@ function fits(placed, x, y, r, gap) {
 }
 
 /**
- * 盤面を作る。番号・向き・色をランダムに割り当てる。
+ * 盤面を作る。番号・向き・色を割り当てる。
+ * @param options.count ボール数（既定 100）
+ * @param options.size 大きさ 'same' | 'std' | 'mix'（既定 'std'）
+ * @param options.numbers 使う番号。省略すると 1〜count
+ * @param options.color '8' | '2' | 'gray'。gray でも色番号は振っておく（描くときに使わない）
+ * @param options.orient 'random' | 'upright'
  * @returns {{n:number, x:number, y:number, r:number, angle:number, color:number}[]}
  */
 export function createBoard(rng, options = {}) {
-  const circles = packCircles(rng, options);
-  const numbers = shuffle(
-    Array.from({ length: circles.length }, (_, i) => i + 1),
+  const { count = BALL_COUNT, size = 'std', numbers, color = '8', orient = 'random', ...rest } = options;
+  const groups = sizeGroups(count, size, rest);
+  const circles = packCircles(rng, { ...rest, groups });
+  const nums = shuffle(
+    numbers ? [...numbers] : Array.from({ length: circles.length }, (_, i) => i + 1),
     rng,
   );
+  const palette = color === '2' ? TWO_COLORS : BALL_COLORS.map((_, i) => i);
   return circles.map((c, i) => ({
-    n: numbers[i],
+    n: nums[i],
     x: c.x,
     y: c.y,
     r: c.r,
-    angle: rng() * Math.PI * 2,
-    color: Math.floor(rng() * BALL_COLORS.length),
+    angle: orient === 'upright' ? 0 : rng() * Math.PI * 2,
+    color: palette[Math.floor(rng() * palette.length)],
   }));
 }

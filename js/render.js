@@ -9,6 +9,7 @@ import {
   FLASH_MS,
   POP_MS,
   SHAKE_MS,
+  HINT_MS,
 } from './config.js';
 
 const FONT_FAMILY = '"Roboto Mono", ui-monospace, "Courier New", monospace';
@@ -85,9 +86,10 @@ export class Renderer {
   }
 
   /**
-   * @param {{hidden:boolean, effects:object[], now:number, shakeUntil:number}} state
+   * @param {{hidden:boolean, effects:object[], now:number, shakeUntil:number, moving?:boolean}} state
+   *   moving：ボールが動いているので、毎フレーム描き直す
    */
-  draw({ hidden, effects, now, shakeUntil }) {
+  draw({ hidden, effects, now, shakeUntil, moving = false }) {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -104,7 +106,7 @@ export class Renderer {
     ctx.fill();
     if (hidden) return;
 
-    if (this.dirty) this.renderLayer();
+    if (this.dirty || moving) this.renderLayer();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.layer, shakeX * this.dpr, 0);
 
@@ -163,6 +165,8 @@ function drawEffect(ctx, e, now) {
     ctx.beginPath();
     ctx.arc(e.x, e.y, e.r * (1 + p * 0.5), 0, Math.PI * 2);
     ctx.fill();
+  } else if (e.kind === 'hint') {
+    drawHint(ctx, e, p);
   } else if (e.kind === 'miss') {
     ctx.globalAlpha = (1 - p) * 0.9;
     ctx.strokeStyle = '#ff4d4f';
@@ -171,6 +175,46 @@ function drawEffect(ctx, e, now) {
     ctx.arc(e.x, e.y, e.r + 2, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+/** ヒント：盤面を上下に分ける線と、次のボールがある側の光。出てすぐ明るくなり、ゆっくり消える */
+function drawHint(ctx, e, p) {
+  const { line, side } = e;
+  const y0 = line.cy + line.slope * (0 - line.cx);
+  const y1 = line.cy + line.slope * (FIELD_W - line.cx);
+  const alpha = p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85;
+
+  ctx.save();
+  roundRect(ctx, 0, 0, FIELD_W, FIELD_H, 14);
+  ctx.clip();
+  ctx.beginPath();
+  if (side === 'top') {
+    ctx.moveTo(0, 0);
+    ctx.lineTo(FIELD_W, 0);
+    ctx.lineTo(FIELD_W, y1);
+    ctx.lineTo(0, y0);
+  } else {
+    ctx.moveTo(0, y0);
+    ctx.lineTo(FIELD_W, y1);
+    ctx.lineTo(FIELD_W, FIELD_H);
+    ctx.lineTo(0, FIELD_H);
+  }
+  ctx.closePath();
+  // 加算で重ねて、光らせた側を明るくする（白を半透明で重ねると、くすんで見える）
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha * 0.28;
+  ctx.fillStyle = '#ffe9a8';
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+
+  ctx.globalAlpha = alpha * 0.9;
+  ctx.strokeStyle = '#fff4c2';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, y0);
+  ctx.lineTo(FIELD_W, y1);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -190,4 +234,5 @@ export const effect = {
   flash: (b, t0) => ({ kind: 'flash', x: b.x, y: b.y, r: b.r, t0, duration: FLASH_MS }),
   pop: (b, color, t0) => ({ kind: 'pop', x: b.x, y: b.y, r: b.r, color, t0, duration: POP_MS }),
   miss: (b, t0) => ({ kind: 'miss', x: b.x, y: b.y, r: b.r, t0, duration: SHAKE_MS }),
+  hint: (h, t0) => ({ kind: 'hint', line: h.line, side: h.side, t0, duration: HINT_MS }),
 };

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q25: SPEC に書いた細部の確認</title>
+<style>
+  :root {
+    --bg: #0f131b;
+    --panel: #1b2130;
+    --line: #2b3346;
+    --text: #e8ebf2;
+    --muted: #9aa3b5;
+    --accent: #3e63dd;
+    --ok: #2f9e5f;
+    --ng: #e5484d;
+    --other: #f5c400;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .item {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .item-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+  .name { font-weight: 700; font-size: 16px; }
+  .rec {
+    font-size: 12px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .rec.in { color: var(--ok); border-color: var(--ok); }
+  .rec.out { color: var(--ng); border-color: var(--ng); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 10px 0 12px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .why { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+  .choices label {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 14px;
+    user-select: none;
+  }
+  .choices input { position: absolute; opacity: 0; pointer-events: none; }
+  .choices label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .choices label:has(input[value="採用"]:checked) { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .choices label:has(input[value="不採用"]:checked) { background: var(--ng); border-color: var(--ng); color: #fff; }
+  .choices label:has(input[value="その他"]:checked) { background: var(--other); border-color: var(--other); color: #3a2e00; }
+  textarea {
+    width: 100%;
+    margin-top: 10px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    resize: vertical;
+  }
+  textarea[hidden] { display: none; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .output-wrap { position: sticky; bottom: 0; background: var(--bg); padding-top: 12px; }
+  #output { min-height: 220px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #status { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Q25: SPEC に書いた細部の確認</h1>
+  <p class="lead">dig では話さず、SPEC.md を書くときに決めた5点です。推奨（いま SPEC.md に書いてある内容）を最初から選んであります。変えたい項目だけ選び直してください。「その他」を選ぶと、自由に書ける欄が出ます。</p>
+
+  <div id="items"></div>
+
+  <h2>全体へのコメント</h2>
+  <textarea id="extra" rows="3" placeholder="なければ空のままで構いません"></textarea>
+
+  <div class="output-wrap">
+    <h2>プロンプトに貼る文字列</h2>
+    <textarea id="output" readonly></textarea>
+    <div class="bar">
+      <button id="copy" type="button">コピー</button>
+      <span id="status"></span>
+    </div>
+  </div>
+</main>
+
+<script>
+  const ITEMS = [
+    {
+      name: '記録のキーの名前と値',
+      now: 'n ／ size=same・std・mix ／ color=8・2・gray ／ vanish=on・off ／ motion=none・gravity・wind・bug ／ swirl=on・off ／ orient=random・upright ／ lock=300・600・1000 ／ flash=on・off ／ numbers=seq・skip ／ order=asc・desc ／ next=on・off ／ hint=on・off',
+      where: 'SPEC 6.1 の表の右の列、11.2',
+      rec: '採用',
+      why: '短い英語で、キーの文字列を見ればどの設定か読める。あとから変えると記録のキーが変わるので、実装前に固める。例：n=50;size=same;color=2;motion=bug;next=off',
+    },
+    {
+      name: '隠している間は動きを止める',
+      now: 'カウントダウン中と一時停止中は、重力・風・虫・かきまぜを止める',
+      where: 'SPEC 6.2、9章',
+      rec: '採用',
+      why: '盤面が見えない間に配置が変わると、再開したとき覚えていた位置が使えず、プレイヤーのせいでない中断で損をする。重力だけは、見せる前に積もりきるまで計算しておく（これは dig で決定済み）。',
+    },
+    {
+      name: '2色の塗り方',
+      now: '各ボールに赤か青をランダムに塗る',
+      where: 'SPEC 6.1',
+      rec: '採用',
+      why: 'ほかの案は「奇数と偶数で分ける」など番号と結び付ける形だが、それだと色が次のボールの手がかりになり、遊びが変わる。ランダムなら8色と同じ扱いで、色数が減って見分けにくくなるだけ。',
+    },
+    {
+      name: 'ヒント回数を出す条件',
+      now: 'ヒント「あり」のときだけ結果画面に出す（なしのときは欄ごと出さない）',
+      where: 'SPEC 6.5、10章',
+      rec: '採用',
+      why: 'ヒントなしで「ヒント 0」と出しても意味がなく、画面の要素を減らす方針にも合う。',
+    },
+    {
+      name: '版 1 → 2 の移行でミュート設定を引き継ぐ',
+      now: 'settings.muted をそのまま移す',
+      where: 'SPEC 11.3',
+      rec: '採用',
+      why: '更新しただけで音が鳴り出す（または消える）と驚かせる。引き継がない理由がない。',
+    },
+  ];
+
+  const CHOICES = ['採用', '不採用', 'その他'];
+  const itemsEl = document.getElementById('items');
+  const output = document.getElementById('output');
+  const extra = document.getElementById('extra');
+
+  ITEMS.forEach((item, i) => {
+    const no = i + 1;
+    const recClass = item.rec === '採用' ? 'in' : item.rec === '不採用' ? 'out' : '';
+    const recText = item.rec ? `推奨: ${item.rec}` : '推奨なし';
+    const section = document.createElement('section');
+    section.className = 'item';
+    section.innerHTML = `
+      <div class="item-head">
+        <span class="num">${no}</span>
+        <span class="name">${item.name}</span>
+        <span class="rec ${recClass}">${recText}</span>
+      </div>
+      <dl>
+        <dt>決めた内容</dt><dd>${item.now}</dd>
+        <dt>書いた場所</dt><dd>${item.where}</dd>
+      </dl>
+      <p class="why">${item.why}</p>
+      <div class="choices">
+        ${CHOICES.map(
+          (c) => `<label><input type="radio" name="q${no}" value="${c}" ${c === item.rec ? 'checked' : ''}>${c}</label>`,
+        ).join('')}
+      </div>
+      <textarea id="note${no}" rows="2" placeholder="どうしたいかを書いてください" hidden></textarea>
+    `;
+    itemsEl.append(section);
+  });
+
+  function build() {
+    const lines = ['Q25 の回答（SPEC に書いた細部の確認）'];
+    ITEMS.forEach((item, i) => {
+      const no = i + 1;
+      const picked = document.querySelector(`input[name="q${no}"]:checked`)?.value;
+      const note = document.getElementById(`note${no}`);
+      note.hidden = picked !== 'その他';
+      let answer = picked ?? '未回答';
+      if (picked === 'その他') answer += `：${note.value.trim() || '（未記入）'}`;
+      lines.push(`${no}. ${item.name}：${answer}`);
+    });
+    const ex = extra.value.trim();
+    if (ex) lines.push('', 'コメント：', ex);
+    output.value = lines.join('\n');
+  }
+
+  document.addEventListener('input', build);
+  document.addEventListener('change', build);
+  build();
+  document.getElementById('copy').addEventListener('click', async () => {
+    const status = document.getElementById('status');
+    try {
+      await navigator.clipboard.writeText(output.value);
+      status.textContent = 'コピーしました';
+    } catch {
+      output.select();
+      document.execCommand('copy');
+      status.textContent = 'コピーしました';
+    }
+    setTimeout(() => (status.textContent = ''), 2000);
+  });
+</script>
+</body>
+</html>
