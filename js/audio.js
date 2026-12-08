@@ -52,11 +52,17 @@ export class Sound {
     this.tone(f * 2, 0.05, { type: 'sine', gain: 0.05 });
   }
 
-  /** 「ブベー」：短い「ブ」のあとに、少しずれた2音を重ねた濁った「ベー」を伸ばす */
+  /**
+   * 「ブベー」：短い「ブ」のあとに、ブより少し高い「ベー」を短く伸ばす。
+   * ベーは、少しずらした2音（151Hz・158Hz）を重ねて濁らせる。高さは平坦（下げない）。
+   * 試聴して決めた値（docs/dig/2026-12-08-miss-sound.html のサンプル B4）
+   *   ブ：138Hz（ド♯）の矩形波 0.1秒
+   *   ベー：ブの半音2個上（レ♯、154Hz）を中心にした のこぎり波 0.5秒。ブが終わって 0.02秒後に鳴らす
+   */
   miss() {
-    this.tone(110, 0.1, { type: 'square', gain: 0.07, hold: 0.07 });
-    for (const f of [84, 88]) {
-      this.tone(f, 0.95, { type: 'sawtooth', gain: 0.065, delay: 0.12, hold: 0.72, slideTo: f * 0.86 });
+    this.tone(138, 0.1, { type: 'square', gain: 0.07, hold: 0.07 });
+    for (const f of [151, 158]) {
+      this.tone(f, 0.5, { type: 'sawtooth', gain: 0.065, delay: 0.12, hold: 0.275 });
     }
   }
 

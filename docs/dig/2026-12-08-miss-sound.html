@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ミス音の試聴</title>
+<style>
+  :root {
+    --bg: #0f131b;
+    --panel: #1b2130;
+    --line: #2b3346;
+    --text: #e8ebf2;
+    --muted: #9aa3b5;
+    --accent: #f5c400;
+    --accent-fg: #2a2200;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .samples { display: grid; gap: 8px; }
+  .sample {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .sample.is-picked { border-color: var(--accent); }
+  .sample-name { font-weight: 700; }
+  .sample-desc { color: var(--muted); font-size: 13px; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #252d3f;
+    color: var(--text);
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  button.play { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); min-width: 52px; }
+  .sliders {
+    display: grid;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .slider { display: grid; grid-template-columns: 9em 1fr 5em; gap: 10px; align-items: center; }
+  .slider output { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  #status { color: var(--muted); font-size: 14px; }
+  @media (max-width: 520px) {
+    .slider { grid-template-columns: 1fr 4.5em; }
+    .slider input { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>ミス音「ブベー」の試聴</h1>
+  <p class="lead">▶ で鳴らします。ベーの高さは「ブから半音いくつ上か」で表します（2 で2度上、4 で長3度上）。「選ぶ」を押すと、その音の値が下のスライダーに入ります。スライダーで細かく詰めて、一番下の文字列をプロンプトに貼ってください。</p>
+
+  <h2>サンプル</h2>
+  <div id="samples" class="samples"></div>
+
+  <h2>細かく調整</h2>
+  <div class="sliders">
+    <label class="slider"><span>ブの高さ（今の何倍）</span><input id="pitch" type="range" min="1" max="2.5" step="0.05"><output id="pitch-out"></output></label>
+    <label class="slider"><span>ベーの高さ（ブから半音）</span><input id="rel" type="range" min="-6" max="7" step="0.1"><output id="rel-out"></output></label>
+    <label class="slider"><span>「ブ」の長さ</span><input id="bulen" type="range" min="0.03" max="0.15" step="0.01"><output id="bulen-out"></output></label>
+    <label class="slider"><span>「ベー」の下がり幅</span><input id="slide" type="range" min="0" max="20" step="1"><output id="slide-out"></output></label>
+    <label class="slider"><span>「ベー」の長さ</span><input id="length" type="range" min="0.2" max="1.2" step="0.05"><output id="length-out"></output></label>
+    <label class="slider"><span>濁り（2音のずれ）</span><input id="detune" type="range" min="0" max="10" step="0.5"><output id="detune-out"></output></label>
+    <label class="slider"><span>音量</span><input id="volume" type="range" min="0.5" max="1.5" step="0.05"><output id="volume-out"></output></label>
+    <div class="bar"><button id="play-custom" class="play" type="button">▶</button></div>
+  </div>
+
+  <h2>プロンプトに貼る文字列</h2>
+  <textarea id="output" readonly></textarea>
+  <div class="bar">
+    <button id="copy" type="button">コピー</button>
+    <span id="status"></span>
+  </div>
+</main>
+
+<script>
+  // 今のミス音（js/audio.js の miss()）を、値を変えて鳴らせるようにしたもの。
+  //   ブ：110Hz の矩形波 0.1秒
+  //   ベー：84Hz と 88Hz ののこぎり波を重ね、0.12秒あとから 0.95秒。終わりに向けて 14% 下がる
+  //   ベーは、ブが終わってから 0.02秒あとに鳴らす（ブを短くすると、ベーも早く始まる）
+  //   今はベー（真ん中 86Hz）がブより半音 4.3 個ぶん低い
+  const BASE = { bu: 110 };
+
+  /**
+   * pitch：ブの高さ（今の何倍）、rel：ベーの高さ（ブから半音いくつ上。マイナスなら下）、
+   * bulen：ブの秒数、slide：ベーの下がり幅（%）、length：ベーの秒数、detune：2音のずれ（Hz、今の高さのとき）、volume：音量の倍率
+   */
+  const FLAT = { bulen: 0.1, slide: 0, length: 0.95, detune: 4, volume: 1 };
+  const B = { ...FLAT, pitch: 1.25, rel: 2 };
+  const SAMPLES = [
+    { name: '今の音', desc: 'ベーはブより低い（半音4.3個下）、下がっていく', pitch: 1, rel: -4.3, bulen: 0.1, slide: 14, length: 0.95, detune: 4, volume: 1 },
+    { ...FLAT, name: 'A', desc: 'ブ 1.25倍、ベーはブの半音1個上、平坦', pitch: 1.25, rel: 1 },
+    { ...FLAT, name: 'B', desc: 'ブ 1.25倍、ベーはブの半音2個上（2度）、平坦', pitch: 1.25, rel: 2 },
+    { ...FLAT, name: 'C', desc: 'ブ 1.25倍、ベーはブの半音3個上、平坦', pitch: 1.25, rel: 3 },
+    { ...FLAT, name: 'D', desc: 'ブ 1.5倍、ベーはブの半音1個上、平坦', pitch: 1.5, rel: 1 },
+    { ...FLAT, name: 'E', desc: 'ブ 1.5倍、ベーはブの半音2個上（2度）、平坦', pitch: 1.5, rel: 2 },
+    { ...FLAT, name: 'F', desc: 'ブ 1.5倍、ベーはブの半音3個上、平坦', pitch: 1.5, rel: 3 },
+    { ...FLAT, name: 'G', desc: 'ブ 1.25倍、ベーはブの半音2個上、わずかに下がる', pitch: 1.25, rel: 2, slide: 4 },
+    { ...FLAT, name: 'H', desc: 'ブ 1.25倍、ベーはブの半音2個上、平坦、短め', pitch: 1.25, rel: 2, length: 0.7 },
+    { ...FLAT, name: 'I', desc: 'ブ 今のまま、ベーはブの半音2個上、平坦', pitch: 1, rel: 2 },
+    // B をもとに、ブとベーを短くしたもの（B は ブ 0.1秒・ベー 0.95秒）
+    { ...B, name: 'B1', desc: 'B のブを短く（0.07秒）', bulen: 0.07 },
+    { ...B, name: 'B2', desc: 'B のブをもっと短く（0.05秒）', bulen: 0.05 },
+    { ...B, name: 'B3', desc: 'B のベーを短く（0.7秒）', length: 0.7 },
+    { ...B, name: 'B4', desc: 'B のベーをもっと短く（0.5秒）', length: 0.5 },
+    { ...B, name: 'B5', desc: 'B のブ 0.07秒、ベー 0.7秒', bulen: 0.07, length: 0.7 },
+    { ...B, name: 'B6', desc: 'B のブ 0.07秒、ベー 0.5秒', bulen: 0.07, length: 0.5 },
+    { ...B, name: 'B7', desc: 'B のブ 0.05秒、ベー 0.5秒', bulen: 0.05, length: 0.5 },
+    { ...B, name: 'B8', desc: 'B のブ 0.05秒、ベー 0.35秒（いちばん短い）', bulen: 0.05, length: 0.35 },
+  ];
+
+  let ctx = null;
+
+  function tone(freq, duration, { type = 'sine', gain = 0.2, delay = 0, slideTo = null, hold = 0 } = {}) {
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo && slideTo !== freq) osc.frequency.exponentialRampToValueAtTime(slideTo, t + duration);
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+    if (hold > 0) amp.gain.setValueAtTime(gain, t + Math.min(hold, duration));
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(amp);
+    amp.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.03);
+  }
+
+  const NOTE_NAMES = ['ド', 'ド♯', 'レ', 'レ♯', 'ミ', 'ファ', 'ファ♯', 'ソ', 'ソ♯', 'ラ', 'ラ♯', 'シ'];
+  /** 一番近い音名（C4 = 261.6Hz を基準に 12平均律で） */
+  function noteName(freq) {
+    const n = Math.round(12 * Math.log2(freq / 261.63));
+    return NOTE_NAMES[((n % 12) + 12) % 12];
+  }
+
+  /** 計算した周波数など（文字列にも使う） */
+  function params(p) {
+    const bu = BASE.bu * p.pitch;
+    const center = bu * Math.pow(2, p.rel / 12);
+    const half = (p.detune * (center / 86)) / 2; // ずれは高さに比例させる（今の 86Hz で 4Hz）
+    return {
+      bu: Math.round(bu),
+      center: Math.round(center),
+      be: [Math.round(center - half), Math.round(center + half)],
+      bulen: p.bulen,
+      buHold: Math.max(0, p.bulen - 0.03), // 今の音と同じく、終わり 0.03秒で消える
+      beDelay: p.bulen + 0.02, // ブが終わってから 0.02秒あと
+      length: p.length,
+      // 今の音と同じく終わり 0.23秒で消える。短いベーでは、消える時間も短くする（長さの 45% まで）
+      hold: Math.max(0, p.length - Math.min(0.23, p.length * 0.45)),
+      slideRate: 1 - p.slide / 100,
+      gain: { bu: 0.07 * p.volume, be: 0.065 * p.volume },
+    };
+  }
+
+  function play(p) {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    const q = params(p);
+    tone(q.bu, q.bulen, { type: 'square', gain: q.gain.bu, hold: q.buHold });
+    for (const f of q.be) {
+      tone(f, q.length, { type: 'sawtooth', gain: q.gain.be, delay: q.beDelay, hold: q.hold, slideTo: f * q.slideRate });
+    }
+  }
+
+  // ---------- サンプル ----------
+  const list = document.getElementById('samples');
+  const rows = SAMPLES.map((s) => {
+    const row = document.createElement('div');
+    row.className = 'sample';
+    const playBtn = document.createElement('button');
+    playBtn.className = 'play';
+    playBtn.type = 'button';
+    playBtn.textContent = '▶';
+    playBtn.addEventListener('click', () => play(s));
+    const text = document.createElement('div');
+    text.innerHTML = `<div class="sample-name"></div><div class="sample-desc"></div>`;
+    text.querySelector('.sample-name').textContent = s.name;
+    text.querySelector('.sample-desc').textContent = s.desc;
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.textContent = '選ぶ';
+    pick.addEventListener('click', () => {
+      picked = s.name;
+      setSliders(s);
+      play(s);
+    });
+    row.append(playBtn, text, pick);
+    list.append(row);
+    return [s.name, row];
+  });
+
+  // ---------- スライダー ----------
+  const KEYS = ['pitch', 'rel', 'bulen', 'slide', 'length', 'detune', 'volume'];
+  const FORMAT = {
+    pitch: (v) => `${v.toFixed(2)}倍`,
+    rel: (v) => (v > 0 ? `+${v}` : `${v}`),
+    bulen: (v) => `${v.toFixed(2)}秒`,
+    slide: (v) => `${v}%`,
+    length: (v) => `${v.toFixed(2)}秒`,
+    detune: (v) => `${v}Hz`,
+    volume: (v) => `${v.toFixed(2)}倍`,
+  };
+  let picked = '今の音';
+
+  function current() {
+    const p = {};
+    for (const k of KEYS) p[k] = Number(document.getElementById(k).value);
+    return p;
+  }
+
+  function setSliders(p) {
+    for (const k of KEYS) document.getElementById(k).value = p[k];
+    update();
+  }
+
+  function update() {
+    const p = current();
+    for (const k of KEYS) document.getElementById(`${k}-out`).textContent = FORMAT[k](p[k]);
+    const same = SAMPLES.find((s) => KEYS.every((k) => s[k] === p[k]));
+    for (const [name, row] of rows) row.classList.toggle('is-picked', same?.name === name);
+    const q = params(p);
+    document.getElementById('output').value = [
+      `ミス音（ブベー）の調整：${same ? `サンプル ${same.name}（${same.desc}）` : `サンプル ${picked} をもとに調整`}`,
+      `- ブ：${q.bu}Hz（今の ${p.pitch.toFixed(2)} 倍、${noteName(q.bu)}）`,
+      `- ベー：ブから半音 ${p.rel} 個${p.rel >= 0 ? '上' : '下'}（${q.be.join('Hz と ')}Hz を重ねる、${noteName(q.center)}）`,
+      `- ブの長さ：${p.bulen.toFixed(2)}秒（今は 0.10秒）。ベーはブが終わってから 0.02秒あとに鳴らす`,
+      `- ベーの下がり幅：${p.slide}%（今は 14%）`,
+      `- ベーの長さ：${p.length.toFixed(2)}秒（今は 0.95秒）`,
+      `- 濁り（2音のずれ）：${p.detune}Hz（今は 4Hz。今の高さのときの値で、高さに比例させる）`,
+      `- 音量：今の ${p.volume.toFixed(2)} 倍`,
+    ].join('\n');
+  }
+
+  for (const k of KEYS) document.getElementById(k).addEventListener('input', update);
+  document.getElementById('play-custom').addEventListener('click', () => play(current()));
+  setSliders(SAMPLES[0]);
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const status = document.getElementById('status');
+    const output = document.getElementById('output');
+    try {
+      await navigator.clipboard.writeText(output.value);
+    } catch {
+      output.select();
+      document.execCommand('copy');
+    }
+    status.textContent = 'コピーしました';
+    setTimeout(() => (status.textContent = ''), 2000);
+  });
+</script>
+</body>
+</html>
