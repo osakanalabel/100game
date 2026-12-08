@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q2: custom に入れる項目</title>
+<style>
+  :root {
+    --bg: #0f131b;
+    --panel: #1b2130;
+    --line: #2b3346;
+    --text: #e8ebf2;
+    --muted: #9aa3b5;
+    --accent: #3e63dd;
+    --ok: #2f9e5f;
+    --ng: #e5484d;
+    --other: #f5c400;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .item {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .item-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+  .name { font-weight: 700; font-size: 16px; }
+  .rec {
+    font-size: 12px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .rec.in { color: var(--ok); border-color: var(--ok); }
+  .rec.out { color: var(--ng); border-color: var(--ng); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 10px 0 12px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .why { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+  .choices label {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 14px;
+    user-select: none;
+  }
+  .choices input { position: absolute; opacity: 0; pointer-events: none; }
+  .choices label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .choices label:has(input[value="採用"]:checked) { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .choices label:has(input[value="不採用"]:checked) { background: var(--ng); border-color: var(--ng); color: #fff; }
+  .choices label:has(input[value="その他"]:checked) { background: var(--other); border-color: var(--other); color: #3a2e00; }
+  textarea {
+    width: 100%;
+    margin-top: 10px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    resize: vertical;
+  }
+  textarea[hidden] { display: none; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .output-wrap { position: sticky; bottom: 0; background: var(--bg); padding-top: 12px; }
+  #output { min-height: 220px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #status { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Q2: custom に入れる項目</h1>
+  <p class="lead">推奨の選択を最初から入れてあります。変えたい項目だけ選び直してください。「その他」を選ぶと、自由に書ける欄が出ます。</p>
+
+  <div id="items"></div>
+
+  <h2>ほかに足したい項目・全体へのコメント</h2>
+  <textarea id="extra" rows="3" placeholder="なければ空のままで構いません"></textarea>
+
+  <div class="output-wrap">
+    <h2>プロンプトに貼る文字列</h2>
+    <textarea id="output" readonly></textarea>
+    <div class="bar">
+      <button id="copy" type="button">コピー</button>
+      <span id="status"></span>
+    </div>
+  </div>
+</main>
+
+<script>
+  const ITEMS = [
+    {
+      name: 'ボール数',
+      now: '100（practice は 20）',
+      options: '10〜100',
+      rec: '採用',
+      why: '依頼にあった項目。',
+    },
+    {
+      name: 'ボールの大きさ',
+      now: '直径 30〜48',
+      options: '小・中・大の3段階（ボール数に応じて自動で調整）',
+      rec: '採用',
+      why: 'ボール数を減らすと盤面がスカスカになるので、大きさは個数に合わせて自動で決め、そこから3段階で選べるようにする案。',
+    },
+    {
+      name: '色分け',
+      now: '8色',
+      options: '8色／グレー',
+      rec: '採用',
+      why: '依頼にあった項目。hard の要素。',
+    },
+    {
+      name: '正解したボール',
+      now: 'easy は消える、normal 以上は消えない',
+      options: '消える／消えない',
+      rec: '採用',
+      why: '今の難易度の差の中心。',
+    },
+    {
+      name: '正解ごとに作り直し',
+      now: 'maniac だけ',
+      options: 'あり／なし',
+      rec: '採用',
+      why: 'maniac の要素。これがあれば、廃止しても maniac の遊び方を custom で再現できる。',
+    },
+    {
+      name: '重力',
+      now: 'なし',
+      options: 'あり／なし（どう動くかは Q3 で決める）',
+      rec: '採用',
+      why: '依頼にあった項目。',
+    },
+    {
+      name: '番号の向き',
+      now: 'ランダム',
+      options: 'ランダム／正立',
+      rec: '採用',
+      why: '正立にすると読みやすくなり、6/9 などの読み間違いも起きない。',
+    },
+    {
+      name: 'ミスの停止時間',
+      now: '0.3秒',
+      options: '0／0.3／1秒 など',
+      rec: '採用',
+      why: 'ミスの罰の重さを変えられる。0 にすると連打が有利になる点は承知のうえで。',
+    },
+    {
+      name: '当たり判定の救済距離',
+      now: '12（論理座標）',
+      options: '狭い／標準／広い',
+      rec: '不採用',
+      why: '指のずれを救う仕組み。狭くしても「押したのに反応しない」不満が増えるだけで、難しさは増えない。',
+    },
+    {
+      name: '6/9 などの組',
+      now: '有効',
+      options: '有効／無効',
+      rec: '不採用',
+      why: '向きがランダムなまま無効にすると、6 と 9 を見分けられず運で決まる。正立なら自動で無効にする。',
+    },
+    {
+      name: '数える順番',
+      now: '1→N',
+      options: '1→N／N→1',
+      rec: null,
+      why: '依頼にはなかった新しい遊び方。ほしいかどうかで決める（推奨なし）。',
+    },
+    {
+      name: '正解時の光る反応',
+      now: '消えないとき一瞬光る',
+      options: 'あり／なし',
+      rec: '不採用',
+      why: '一瞬光るだけで手がかりは残らない（SPEC 5.1）。なくしても難しさはほとんど変わらない。',
+    },
+  ];
+
+  const CHOICES = ['採用', '不採用', 'その他'];
+  const itemsEl = document.getElementById('items');
+  const output = document.getElementById('output');
+  const extra = document.getElementById('extra');
+
+  ITEMS.forEach((item, i) => {
+    const no = i + 1;
+    const recClass = item.rec === '採用' ? 'in' : item.rec === '不採用' ? 'out' : '';
+    const recText = item.rec ? `推奨: ${item.rec}` : '推奨なし';
+    const section = document.createElement('section');
+    section.className = 'item';
+    section.innerHTML = `
+      <div class="item-head">
+        <span class="num">${no}</span>
+        <span class="name">${item.name}</span>
+        <span class="rec ${recClass}">${recText}</span>
+      </div>
+      <dl>
+        <dt>今の値</dt><dd>${item.now}</dd>
+        <dt>選択肢（案）</dt><dd>${item.options}</dd>
+      </dl>
+      <p class="why">${item.why}</p>
+      <div class="choices">
+        ${CHOICES.map(
+          (c) => `<label><input type="radio" name="q${no}" value="${c}" ${c === item.rec ? 'checked' : ''}>${c}</label>`,
+        ).join('')}
+      </div>
+      <textarea id="note${no}" rows="2" placeholder="どうしたいかを書いてください（例：範囲を 20〜100 にしたい）" hidden></textarea>
+    `;
+    itemsEl.append(section);
+  });
+
+  function build() {
+    const lines = ['Q2 の回答'];
+    ITEMS.forEach((item, i) => {
+      const no = i + 1;
+      const picked = document.querySelector(`input[name="q${no}"]:checked`)?.value;
+      const note = document.getElementById(`note${no}`);
+      note.hidden = picked !== 'その他';
+      let answer = picked ?? '未回答';
+      if (picked === 'その他') answer += `：${note.value.trim() || '（未記入）'}`;
+      lines.push(`${no}. ${item.name}：${answer}`);
+    });
+    const ex = extra.value.trim();
+    if (ex) lines.push('', '追加・コメント：', ex);
+    output.value = lines.join('\n');
+  }
+
+  document.addEventListener('input', build);
+  document.addEventListener('change', build);
+  build();
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const status = document.getElementById('status');
+    try {
+      await navigator.clipboard.writeText(output.value);
+      status.textContent = 'コピーしました';
+    } catch {
+      output.select();
+      document.execCommand('copy');
+      status.textContent = 'コピーしました';
+    }
+    setTimeout(() => (status.textContent = ''), 2000);
+  });
+</script>
+</body>
+</html>

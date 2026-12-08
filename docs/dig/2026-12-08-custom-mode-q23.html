@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q23: custom の細かい決めごと</title>
+<style>
+  :root {
+    --bg: #0f131b;
+    --panel: #1b2130;
+    --line: #2b3346;
+    --text: #e8ebf2;
+    --muted: #9aa3b5;
+    --accent: #3e63dd;
+    --ok: #2f9e5f;
+    --ng: #e5484d;
+    --other: #f5c400;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .group { font-size: 15px; color: var(--muted); margin: 28px 0 10px; letter-spacing: 0.04em; }
+  .item {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .item-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+  .name { font-weight: 700; font-size: 16px; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 10px 0 12px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .why { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+  .choices label {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 14px;
+    user-select: none;
+  }
+  .choices input { position: absolute; opacity: 0; pointer-events: none; }
+  .choices label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .choices label:has(input[value="採用"]:checked) { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .choices label:has(input[value="不採用"]:checked) { background: var(--ng); border-color: var(--ng); color: #fff; }
+  .choices label:has(input[value="その他"]:checked) { background: var(--other); border-color: var(--other); color: #3a2e00; }
+  textarea {
+    width: 100%;
+    margin-top: 10px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    resize: vertical;
+  }
+  textarea[hidden] { display: none; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .output-wrap { position: sticky; bottom: 0; background: var(--bg); padding-top: 12px; }
+  #output { min-height: 220px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #status { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Q23: custom の細かい決めごと</h1>
+  <p class="lead">どれも推奨の案です。最初から「採用」を選んであるので、変えたい項目だけ選び直してください。「その他」を選ぶと、自由に書ける欄が出ます。</p>
+
+  <div id="items"></div>
+
+  <h2>ほかに気になること・全体へのコメント</h2>
+  <textarea id="extra" rows="3" placeholder="なければ空のままで構いません"></textarea>
+
+  <div class="output-wrap">
+    <h2>プロンプトに貼る文字列</h2>
+    <textarea id="output" readonly></textarea>
+    <div class="bar">
+      <button id="copy" type="button">コピー</button>
+      <span id="status"></span>
+    </div>
+  </div>
+</main>
+
+<script>
+  const ITEMS = [
+    {
+      group: 'custom の設定項目の値',
+      name: 'ボール数の刻み',
+      plan: '10〜100 を 10 刻み（10, 20, … 100）',
+      alt: '1 刻みで自由に選ぶ',
+      why: '設定画面で選びやすく、記録が細かく分かれすぎない。',
+    },
+    {
+      name: '2色のときの色',
+      plan: '赤（#e5484d）と青（#3e63dd）',
+      alt: 'ほかの組み合わせ（例：オレンジと水色）',
+      why: '今の8色の中で一番はっきり違い、色覚の多様性（赤緑の見分けにくさ）にも比較的強い組み合わせ。',
+    },
+    {
+      name: 'ミスの停止時間の選択肢',
+      plan: '0／0.3秒（標準）／1秒 の3択',
+      alt: '0.3／0.6／1秒 など',
+      why: '0 は連打で押し切れる「罰なし」、1秒ははっきり重い罰。間の標準は今の値。',
+    },
+    {
+      name: '「正立」の向き',
+      plan: '0°（まっすぐ）にそろえる',
+      alt: '±15° くらいの小さな傾きを残す',
+      why: '正立は読みやすさのための設定なので、傾きは残さない。',
+    },
+    {
+      name: '飛び番号の範囲',
+      plan: 'N 個を 1〜（N × 1.5）から選ぶ（100個なら 1〜150、20個なら 1〜30）',
+      alt: '1〜（N × 2）',
+      why: '2倍にすると、100個のとき3桁の番号が半分になり、小さいボールで読みにくい。1.5倍なら抜けが十分にあり、3桁は3分の1程度。',
+    },
+    {
+      name: '数える順番（N→1 の逆順）',
+      plan: '入れない',
+      alt: '入れる（「順番：1→N／N→1」を設定に足す）',
+      why: 'Q2 で未回答だった項目。依頼になく、飛び番号と NEXT の設定で遊び方は十分に増えた。',
+    },
+    {
+      group: 'ヒント',
+      name: 'ヒントを使える場所',
+      plan: 'custom の設定「ヒント：あり／なし」（標準はなし）。practice・easy・normal にはヒントを置かない',
+      alt: '全モードで使える',
+      why: 'ヒントの有無は記録のキーに入るので、ヒントありとなしのタイムが混ざらない。既存のモードの記録の意味も変わらない。',
+    },
+    {
+      name: 'ヒントを使ったときの罰',
+      plan: '罰なし（タイムに足さない）。使った回数を数え、結果画面と記録にミス回数と並べて出す',
+      alt: '1回ごとにタイムを足す、など',
+      why: 'ミスと同じ考え方（記録は実際にかかった時間のまま）。ヒントの表示を見る間にも時間は進むので、使いすぎは自然に損になる。',
+    },
+    {
+      name: 'ヒントボタンの場所',
+      plan: 'HUD の右側、一時停止ボタンの左に置く。ヒント「あり」のときだけ出す',
+      alt: '盤面の下に置く、など',
+      why: 'HUD は盤面の外に置く決まり（盤面とボールが重ならない）。右側にボタンがまとまる。',
+    },
+    {
+      group: '名前付きの設定',
+      name: '名前の長さ',
+      plan: '最大 8 文字（全角・半角とも1文字と数える）',
+      alt: '全角8・半角16（幅で数える）',
+      why: 'タイトルの custom ボタンに「custom 名前 タイム」が1行で収まる長さ。数え方が単純。',
+    },
+    {
+      name: '名前を付けなかったとき',
+      plan: '「custom 1」「custom 2」…と自動で付ける',
+      alt: '名前を必須にする',
+      why: 'すぐ遊び始められる。あとで編集画面から変えられる。',
+    },
+    {
+      name: '保存できる数',
+      plan: '最大 20 個',
+      alt: '10 個、上限なし など',
+      why: 'custom 画面の一覧が長くなりすぎない。記録の表（50 組まで）より少なくしておく。',
+    },
+    {
+      name: '新しく作ったときの初期値',
+      plan: 'normal と同じ（100個・標準の大きさ・8色・消えない・動きなし・向きランダム・0.3秒・光る・連続・NEXT あり・かきまぜなし・ヒントなし）',
+      alt: 'easy と同じ、最後に編集した設定のコピー など',
+      why: '「ここから難しくしていく」出発点として分かりやすい。',
+    },
+    {
+      name: '最初から入れておく設定',
+      plan: '旧 hard と同じ中身（normal＋グレー）の設定を「hard」という名前で1つ入れておく',
+      alt: '何も入れない',
+      why: '廃止しても、hard の遊び方をすぐ選べる。maniac は「作り直し」を入れないので再現できず、入れない。',
+    },
+    {
+      name: '設定の削除',
+      plan: '編集画面に「削除」ボタンを置き、押したら確認を出す。記録は消さない（Q18 のとおり）',
+      alt: '一覧で長押しして削除、など',
+      why: 'うっかり消さないように確認を出す。',
+    },
+    {
+      group: '画面',
+      name: '設定画面の書き方',
+      plan: '項目名と選択肢だけを並べる（例：「ボール数 10〜100」「色 8色／2色／グレー」）。各項目の説明文は書かない',
+      alt: '短い説明を添える',
+      why: '「説明文を置かない」方針に合わせる。項目名は説明文ではなくラベルとして扱う。',
+    },
+    {
+      name: 'HUD と結果画面の名前の表示',
+      plan: '今「easy」などと出している場所に、custom の設定名（例：「虫100」）を出す',
+      alt: '「custom」とだけ出す',
+      why: 'どの設定で遊んだのか、結果画面で分かる。',
+    },
+    {
+      group: '移行',
+      name: '既存の hard の記録',
+      plan: '「hard」の設定（normal＋グレー）の記録として引き継ぐ',
+      alt: '捨てる',
+      why: '中身がまったく同じ設定なので、そのまま引き継げる。',
+    },
+    {
+      name: '既存の maniac の記録',
+      plan: '捨てる',
+      alt: '見るだけの記録としてどこかに残す',
+      why: '作り直しを入れないので、同じ遊び方の設定がなく、引き継ぎ先がない。',
+    },
+    {
+      group: '実装（確認のみ）',
+      name: '動くボールの当たり判定と描画',
+      plan: '当たり判定は、押した瞬間のボールの位置で行う。動きがあるときは毎フレーム盤面を描き直す（今の「変わったときだけ描き直す」は、動きなしのときだけ使う）',
+      alt: '—',
+      why: '動きの枝で決めたことから自然に決まる実装の方針。違和感があれば「その他」で。',
+    },
+    {
+      name: 'SPEC.md と CLAUDE.md の書き換え',
+      plan: 'この dig が終わったら、実装の前に SPEC.md を直し、CLAUDE.md の「守るべき仕様」と「テストで必ず確かめること」も合わせて直す',
+      alt: '—',
+      why: 'CLAUDE.md の「仕様を変えるときは SPEC.md を先に直す」に従う。',
+    },
+  ];
+
+  const CHOICES = ['採用', '不採用', 'その他'];
+  const itemsEl = document.getElementById('items');
+  const output = document.getElementById('output');
+  const extra = document.getElementById('extra');
+
+  ITEMS.forEach((item, i) => {
+    const no = i + 1;
+    if (item.group) {
+      const h = document.createElement('h2');
+      h.className = 'group';
+      h.textContent = item.group;
+      itemsEl.append(h);
+    }
+    const section = document.createElement('section');
+    section.className = 'item';
+    section.innerHTML = `
+      <div class="item-head">
+        <span class="num">${no}</span>
+        <span class="name">${item.name}</span>
+      </div>
+      <dl>
+        <dt>案</dt><dd>${item.plan}</dd>
+        <dt>ほかの案</dt><dd>${item.alt}</dd>
+      </dl>
+      <p class="why">${item.why}</p>
+      <div class="choices">
+        ${CHOICES.map(
+          (c) => `<label><input type="radio" name="q${no}" value="${c}" ${c === '採用' ? 'checked' : ''}>${c}</label>`,
+        ).join('')}
+      </div>
+      <textarea id="note${no}" rows="2" placeholder="どうしたいかを書いてください" hidden></textarea>
+    `;
+    itemsEl.append(section);
+  });
+
+  function build() {
+    const lines = ['Q23 の回答'];
+    ITEMS.forEach((item, i) => {
+      const no = i + 1;
+      const picked = document.querySelector(`input[name="q${no}"]:checked`)?.value;
+      const note = document.getElementById(`note${no}`);
+      note.hidden = picked !== 'その他';
+      let answer = picked ?? '未回答';
+      if (picked === 'その他') answer += `：${note.value.trim() || '（未記入）'}`;
+      lines.push(`${no}. ${item.name}：${answer}`);
+    });
+    const ex = extra.value.trim();
+    if (ex) lines.push('', '追加・コメント：', ex);
+    output.value = lines.join('\n');
+  }
+
+  document.addEventListener('input', build);
+  document.addEventListener('change', build);
+  build();
+
+  document.getElementById('copy').addEventListener('click', async () => {
+    const status = document.getElementById('status');
+    try {
+      await navigator.clipboard.writeText(output.value);
+    } catch {
+      output.select();
+      document.execCommand('copy');
+    }
+    status.textContent = 'コピーしました';
+    setTimeout(() => (status.textContent = ''), 2000);
+  });
+</script>
+</body>
+</html>
