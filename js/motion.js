@@ -1,4 +1,4 @@
-// ボールの動き（重力・風・虫）と、かきまぜの渦。DOM に触らない。
+// ボールの動き（重力 強・弱、風、虫）と、かきまぜの渦。DOM に触らない。
 //
 // どれも同じ仕組みで動かす（SPEC 6.2）：
 //   1. 各ボールにかかる力（加速度）を足して、速さと位置を進める
@@ -17,6 +17,7 @@ import {
   MOTION_PAIR_MARGIN,
   MOTION_DRAG,
   GRAVITY_ACCEL,
+  LOW_GRAVITY_ACCEL,
   GRAVITY_SETTLE_SPEED,
   GRAVITY_SETTLE_MAX_STEPS,
   WIND_ACCEL,
@@ -40,7 +41,7 @@ const between = (rng, min, max) => min + rng() * (max - min);
 
 /**
  * 動きの状態を作る。
- * @param settings.motion 'none' | 'gravity' | 'wind' | 'bug'
+ * @param settings.motion 'none' | 'gravity'（重力 強） | 'lowgravity'（重力 弱） | 'wind' | 'bug'
  */
 export function createMotion(settings, rng, { width = FIELD_W, height = FIELD_H } = {}) {
   const motion = { kind: settings.motion ?? 'none', time: 0, swirls: [], wind: null, width, height };
@@ -96,6 +97,7 @@ export function stepMotion(motion, balls, rng) {
     let ax = 0;
     let ay = 0;
     if (motion.kind === 'gravity') ay += GRAVITY_ACCEL;
+    if (motion.kind === 'lowgravity') ay += LOW_GRAVITY_ACCEL;
     if (wind) {
       ax += Math.cos(wind.angle) * WIND_ACCEL * wind.rate;
       ay += Math.sin(wind.angle) * WIND_ACCEL * wind.rate;

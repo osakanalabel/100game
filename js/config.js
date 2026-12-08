@@ -58,7 +58,7 @@ export const CUSTOM_ITEMS = [
   { key: 'size', values: ['same', 'std', 'mix'], default: 'std' },
   { key: 'color', values: ['8', '2', 'gray'], default: '8' },
   { key: 'vanish', values: [true, false], default: false },
-  { key: 'motion', values: ['none', 'gravity', 'wind', 'bug'], default: 'none' },
+  { key: 'motion', values: ['none', 'gravity', 'lowgravity', 'wind', 'bug'], default: 'none' },
   { key: 'swirl', values: [true, false], default: false },
   { key: 'orient', values: ['random', 'upright'], default: 'random' },
   { key: 'lock', values: [300, 600, 1000], default: 300 },
@@ -135,9 +135,11 @@ export const MOTION_ITERATIONS = 16; // ぶつかったボールを押し戻す�
 export const MOTION_GAP = 0.5; // 押し戻すときに空ける隙間
 export const MOTION_PAIR_MARGIN = 8; // ぶつかりうる組を集めるときの余裕（1ステップで動く距離より大きく）
 /** 速さの減衰（1秒あたり）。動きの種類ごと */
-export const MOTION_DRAG = { none: 4, gravity: 1.5, wind: 1.5, bug: 8 };
+export const MOTION_DRAG = { none: 4, gravity: 1.5, lowgravity: 6, wind: 1.5, bug: 8 };
 
 export const GRAVITY_ACCEL = 1200;
+/** 重力 弱：減衰と釣り合って、秒速 7 前後でゆっくり沈む（一番上のボールが山に着くまで30秒前後） */
+export const LOW_GRAVITY_ACCEL = 40;
 /** 重力：見せる前に積もらせる。全ボールがこの速さを下回ったら積もったとみなす */
 export const GRAVITY_SETTLE_SPEED = 3;
 export const GRAVITY_SETTLE_MAX_STEPS = 2400;

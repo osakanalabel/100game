@@ -9,7 +9,10 @@ const LABELS = {
   size: { name: '大きさ', values: { same: '同じ', std: '標準', mix: '差が大きい' } },
   color: { name: '色', values: { 8: '8色', 2: '2色', gray: 'グレー' } },
   vanish: { name: '正解したボール', values: { true: '消える', false: '消えない' } },
-  motion: { name: '動き', values: { none: 'なし', gravity: '重力', wind: '風', bug: '虫' } },
+  motion: {
+    name: '動き',
+    values: { none: 'なし', gravity: '重力 強', lowgravity: '重力 弱', wind: '風', bug: '虫' },
+  },
   swirl: { name: 'かきまぜ', values: { true: 'あり', false: 'なし' } },
   orient: { name: '番号の向き', values: { random: 'ランダム', upright: '正立' } },
   lock: { name: 'ミスの停止時間', values: { 300: '0.3秒', 600: '0.6秒', 1000: '1秒' } },

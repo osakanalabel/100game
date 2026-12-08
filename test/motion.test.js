@@ -26,7 +26,7 @@ function assertValid(balls, label) {
 const positions = (balls) => balls.map((b) => [b.x, b.y]);
 const moved = (before, balls) => balls.filter((b, i) => Math.hypot(b.x - before[i][0], b.y - before[i][1]) > 0.01).length;
 
-for (const kind of ['gravity', 'wind', 'bug']) {
+for (const kind of ['gravity', 'lowgravity', 'wind', 'bug']) {
   test(`動き（${kind}）：何ステップ進めても、全ボールが盤面の内側にあり、重ならない`, () => {
     for (const [count, size] of [[100, 'std'], [100, 'mix'], [30, 'same']]) {
       const rng = seededRandom(count + kind.length);
@@ -131,6 +131,32 @@ test('重力：消えるなら、下のボールが消えるたびに上のボ�
     assert.ok(meanY() > mean0 + 3, `山が下がっていない seed=${seed} ${mean0} → ${meanY()}`);
     assert.ok(topY() > top0, `山の上の端が下がっていない seed=${seed}`);
   }
+});
+
+test('重力 弱：積もらせずに始まり、ゆっくり沈んで、だんだん下に積もる', () => {
+  const rng = seededRandom(15);
+  const game = createGame({ motion: 'lowgravity' }, rng);
+  const fresh = createBoard(seededRandom(15), {});
+  // 盤面の上の方にもボールがある（積もらせていない）
+  assert.ok(Math.min(...game.balls.map((b) => b.y - b.r)) < FIELD_H * 0.1);
+  assert.equal(game.motion.time, 0);
+  assert.equal(game.balls.length, fresh.length);
+
+  const meanY = () => game.balls.reduce((sum, b) => sum + b.y, 0) / game.balls.length;
+  const topY = () => Math.min(...game.balls.map((b) => b.y - b.r));
+  const before = positions(game.balls);
+  const mean0 = meanY();
+
+  // 1秒ではゆっくり（どのボールも 20 以上は動かない）
+  for (let t = 16; t <= 1000; t += 16) advanceMotion(game.motion, game.balls, t, rng); // フレームごとに進める
+  const maxMove = Math.max(...game.balls.map((b, i) => Math.hypot(b.x - before[i][0], b.y - before[i][1])));
+  assert.ok(maxMove > 1 && maxMove < 20, `1秒で ${maxMove} 動いた`);
+
+  // 40秒たつと、下に積もっている
+  for (let t = 1000; t <= 40000; t += 50) advanceMotion(game.motion, game.balls, t, rng);
+  assertValid(game.balls, '重力 弱 40秒');
+  assert.ok(meanY() > mean0 + 50, `沈んでいない ${mean0} → ${meanY()}`);
+  assert.ok(topY() > FIELD_H * 0.2, `上が空いていない top=${topY()}`);
 });
 
 test('風：ボールが流され、向きが変わる', () => {

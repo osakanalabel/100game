@@ -66,6 +66,8 @@ test('キー：標準と違う項目だけを、決まった順に キー=値 �
   const s = { ...CUSTOM_DEFAULTS, next: false, motion: 'bug', color: '2', size: 'same', n: 50 };
   assert.equal(customKey(s), 'n=50;size=same;color=2;motion=bug;next=off');
   assert.equal(customKey({ vanish: true, swirl: true, hint: true, flash: false }), 'vanish=on;swirl=on;flash=off;hint=on');
+  assert.equal(customKey({ motion: 'gravity' }), 'motion=gravity');
+  assert.equal(customKey({ motion: 'lowgravity' }), 'motion=lowgravity');
   assert.equal(
     customKey({ orient: 'upright', lock: 1000, numbers: 'skip', order: 'desc' }),
     'orient=upright;lock=1000;numbers=skip;order=desc',
